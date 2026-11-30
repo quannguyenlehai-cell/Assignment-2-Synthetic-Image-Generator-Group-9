@@ -1,240 +1,205 @@
-# Computer Graphics — Assignment 1
+# 3D Scene Dataset Generator
 
-Complete Python application for both parts of the supplied assignment:
-basic 2D/3D shapes and atom/molecule visualization. Rendering uses OpenGL
-3.3 core, custom GLSL shaders, vertex buffers, index buffers and VAOs.
-The GUI uses Dear ImGui through `imgui` (pyimgui).
+This Python/OpenGL application imports 3D models, arranges them in a scene,
+supports interactive camera and object controls, and generates computer-vision
+datasets.
 
-## 1. Run on Windows with Conda
+It exports RGB images, YOLO detection labels, instance-segmentation masks,
+class-colored segmentation previews, instance-ID maps, and grayscale depth
+maps.
 
-Extract the ZIP first. Open a terminal in the extracted `cg_assignment1`
-folder (the folder containing `main.py` and `requirements.txt`).
+## Requirements and installation
+
+- Python 3.11 recommended
+- OpenGL 3.3 or newer
+- A desktop session with a working GLFW/OpenGL driver
+
+From the project directory:
 
 ```powershell
-conda create -n cg_assignment1 python=3.11 -y
-conda activate cg_assignment1
 python -m pip install -r requirements.txt
 python main.py
 ```
 
-Use Python **3.11** for straightforward installation of the pinned GUI package.
-Use `python` inside the activated Conda environment; `py` can select a different
-Windows Python installation. An OpenGL 3.3-capable GPU driver and a desktop
-session are required. This is a desktop application, not a Colab notebook.
-
-If you prefer `venv` and have Python 3.11 installed:
+For Conda on Windows:
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py
+conda create -n scene_dataset python=3.11 -y
+conda activate scene_dataset
+python -m pip install -r requirements.txt
+python main.py
 ```
 
-On Linux/macOS, create a Python 3.11 environment, install the same requirements,
-and run `python main.py`. Linux also needs a desktop OpenGL driver. On Linux,
-Tkinter may need your distribution's `python3-tk` package for native file
-dialogs; the path fields work without Tkinter.
+## Importing models
 
-## 2. What is included
+### Import scene OBJ / PLY
 
-| Assignment requirement | Implementation / where to use it |
-|---|---|
-| Triangle, rectangle, pentagon, regular hexagon, circle, ellipse, trapezoid, star, arrow | **Basic shapes → Shape → Add shape** |
-| Cube, sphere, cylinder, cone, truncated cone, tetrahedron, torus, prism | Same shape selector; prism has an editable number of sides |
-| User-defined `z = f(x,y)` | **Function surface**: expression, square domain and grid resolution |
-| Import `.obj` / `.ply` | **Import OBJ / PLY**: Browse or paste a path, then Import |
-| GUI menus/toolbars | Scene/View menus, creation panel, object list and inspector |
-| Zoom, pan, rotate | Mouse camera controls and per-object transform controls |
-| Flat color | Render mode **Flat color**; one uniform color per mesh, without lighting |
-| Gouraud shading | Render mode **Gouraud lighting**; vertex lighting interpolated across triangles |
-| Phong shading | Render mode **Phong lighting**; lighting calculated per fragment |
-| External texture images | **Texture image → Browse image → Apply texture** |
-| Per-object wireframe | Render mode **Wireframe**, using triangle edges |
-| Extra plain vertex interpolation | Render mode **Vertex colors (unlit)** |
-| Bohr atom visualization | **Atoms and molecules → Element → Add Bohr atom**; H through Ar |
-| Electron shells and animation | Concentric shell paths, sphere electrons, Animate/Speed/Show orbital paths controls |
-| Ball-and-stick molecules | H2O, CO2, CH4 with colored spheres and cylinder bonds |
-| Optional molecule animation | Animate enables illustrative stretch and rotation |
-| Hierarchical objects | `Node` scene graph; a parent transform moves every child atom/bond |
+Use this section for the environment, such as a room. Browse for a file or
+paste its path, then click **Import scene**. The imported model receives the
+`scene` role.
 
-## 3. First demonstration
+### Import object OBJ / PLY
 
-1. The application starts with a cube. Select it in the left object list.
-2. Choose each **Render mode** in the right panel. Each object stores its own
-   mode, color, texture and transform. Turn **Use vertex colors in lighting**
-   off if you want the object color picker to supply the Gouraud/Phong material.
-3. Add a star or arrow. These use ear-clipping triangulation, so their concave
-   boundaries render correctly. Try unlit vertex colors and wireframe.
-4. Clear the scene and add a sphere. Open **Texture image**, browse to your PNG
-   or JPG, then click **Apply texture**. `assets/checker.png` is a provided test
-   texture; it is also used when Texture mode has no custom image.
-5. Open **Function surface**, enter `sin(x)*cos(y)`, and click **Add surface**.
-   Rotate it with the mouse to see that its height is `z`. You can also try
-   `0.2*(x**2-y**2)` or `exp(-(x**2+y**2))`.
-6. Import `assets/sample.obj` and `assets/sample.ply` to exercise both loaders.
-7. Clear the scene, add an oxygen Bohr atom, and toggle Animate. Oxygen has
-   2 electrons in the first shell and 6 in the second. Hide/show shell paths.
-8. Clear the scene and add H2O or CO2. Change viewing angle, then enable Animate.
-   CO2 has two cylinders for each double bond.
+Use this section for the main foreground object. Click **Import object** after
+selecting a file. The model receives the `object` role and is class `1` in
+dataset labels.
 
-The canvas sits between the two sidebars. New objects appear near the origin;
-multiple objects can overlap. Use Position to separate them or Visible to hide
-one while studying another. **Clear all** removes the current in-memory scene.
+### Import other OBJ / PLY
 
-## 4. Controls
+Use this section for additional props or models. These receive the `model` role
+and are classified as `other` in dataset labels.
 
-| Input | Action |
-|---|---|
-| Left mouse drag on canvas | Orbit the camera around the focused object |
-| Right mouse drag on canvas | Pan the view |
-| Mouse wheel on canvas | Zoom |
-| Position / Rotation / Scale controls | Transform the selected object or assembly |
-| Home / Focus button | Center and fit the selected object, reset to a front view |
-| F / G / P / T / W / I | Flat / Gouraud / Phong / Texture / Wireframe / Vertex colors |
-| Space | Toggle animation for the selected assembly |
-| Delete | Remove the selected object |
-| Esc | Close the application |
-| Orthographic checkbox | Switch perspective / orthographic projection |
+All imported models appear in the **Scene objects** list. Select an item there
+to transform or remove it.
 
-Shortcuts are ignored when ImGui is capturing keyboard input. Camera drags must
-start on the canvas, so dragging a GUI control does not also rotate the view.
-Wireframe is set separately for each object and reset before the GUI is drawn.
+## Camera and object controls
 
-## 5. Relationship to your existing files
+The **Selected transform** panel provides:
 
-This is a **separate complete project**, using the same nested package layout
-shown in your screenshot: `cglibs/cglibs/`. Run its top-level `main.py`.
-Do not copy only `app.py` into the old project; it needs the other new modules,
-shaders and assets in this archive.
+- **Position**: X/Y/Z translation
+- **Rotation**: X/Y/Z rotation
+- **Scale**: object size
+- **Reset transform**: restore the default transform
+- **Focus selected**: center and fit the camera on the selected model
 
-| Supplied module | Treatment in this project |
-|---|---|
-| `transform.py` | Copied unchanged; reused for matrices, quaternions and Trackball |
-| `camera.py` | Copied unchanged for reference/compatibility; the app uses Trackball directly |
-| `buffer.py` | Retains VAO/UManager approach; adds correct buffer replacement/cleanup and Pillow texture loading |
-| `shader.py` | Same compile/link role; raises useful exceptions and provides explicit cleanup |
-| `viewer.py` | Adapted GLFW/Trackball base; resizable window and creation failure handling |
-| `shading.py` | Replaced by shared mode constants for the new unified shader pair |
-| `hud.py` | Copied unchanged, but the application uses ImGui for help and controls |
-| All seven supplied Python files | Unmodified copies in `reference_originals/` for comparison |
+Canvas controls:
 
-The new helpers intentionally avoid the original incidental `pandas` and
-OpenCV imports. Cleanup happens before destroying the OpenGL context.
-This project does not include the original unrelated demos, so those demos
-may need adjustments if you transplant the revised helper files into them.
+- Left-drag: orbit the camera
+- Right-drag: pan the camera
+- Mouse wheel: zoom the camera
+- Shift + left-drag: move the selected model in the camera plane
+- Home: focus the selected model
+- Delete: remove the selected model
+- Escape: close the application
 
-## 6. Source map and suggested reading order
+The **Camera and lighting** panel controls perspective/orthographic projection,
+ambient light, light position, and background color.
 
-| Order | File | What to understand |
-|---|---|---|
-| 1 | `main.py` | Initialize GLFW → create application → run loop → cleanup |
-| 2 | `assignment/geometry.py` | CPU arrays for vertices, normals, colors, UVs, triangle indices |
-| 3 | `cglibs/cglibs/buffer.py` | Upload arrays into VAO/VBO/EBO |
-| 4 | `shaders/scene.vert` | Model/view/projection, transformed normals, Gouraud lighting |
-| 5 | `shaders/scene.frag` | Flat/vertex colors, Phong lighting and texture sampling |
-| 6 | `assignment/rendering.py` | Bind shader, uniforms, texture; issue `glDrawElements` |
-| 7 | `assignment/scene.py` | Local/world transforms, parent/child graph, atom and bond animation |
-| 8 | `assignment/app.py` | GUI state, event capture, selected object and the frame loop |
+## Dataset export
 
-For a gentle starting point, follow `make_shape('Triangle')` into
-`regular_polygon()` → `polygon()` → `MeshData`. Then follow that data into
-`GPUMesh`. Attribute locations have the same meaning in Python and GLSL:
+Open **Dataset export** and configure the output folders, number of images, and
+random seed. Click **Export current RGB** for one RGB image, or **Generate RGB
+dataset** for all configured outputs.
 
-| GLSL location | CPU array | Components |
-|---|---|---|
-| 0 | `mesh.positions` | x, y, z |
-| 1 | `mesh.colors` | r, g, b |
-| 2 | `mesh.normals` | nx, ny, nz |
-| 3 | `mesh.uvs` | u, v |
+The same random seed reproduces the same variations. Depending on the options,
+the generator can vary object position, rotation, scale, color, lighting,
+background, and camera angle.
 
-The vertex shader receives a different row from these arrays for each vertex.
-It computes `gl_Position = projection * view * model * vec4(position, 1.0)`.
-The GPU assembles triangles using the index buffer, clips them, divides by `w`,
-maps to the viewport and rasterizes them. Interpolated values become fragment
-shader inputs; depth testing decides which visible surface reaches the image.
+Useful stability options are:
 
-## 7. Important rendering details
+- **Keep scene/camera fixed**: keeps the environment, camera, lighting, and
+  background stable.
+- **Keep object scale**: preserves the selected object scale.
+- **Keep object rotation**: preserves the selected object rotation.
+- **Keep object position**: preserves the selected object position.
+- **Constrain position to scene**: samples randomized positions inside the
+  scene bounding box and displays its X/Y/Z size.
 
-**Flat color vs flat lighting.** The assignment explicitly requests one uniform
-object color. Mode 0 therefore outputs `base_color` directly. It does not use
-the GLSL `flat` interpolation qualifier or per-face lighting. Gouraud lighting
-is evaluated at vertices; Phong lighting is evaluated at fragments. The extra
-unlit interpolation mode makes the difference easier to study.
+## RGB output
 
-**Normal matrices.** With nonuniform object scale, normals cannot be transformed
-like positions. The renderer uploads the inverse transpose of the upper 3×3
-part of `view @ model`. Positions, normals and lights then share view space.
-Smooth surfaces use smooth normals. Cube/prism/tetrahedron vertices are split
-at hard edges; caps and curved sides also have separate normals.
+The configured output folder contains clean viewport images without GUI panels:
 
-**Surface expressions.** A small AST interpreter permits numbers, `x`, `y`,
-`pi`, `e`, `+ - * / **`, and `sin`, `cos`, `tan`, `sqrt`, `exp`, `log`, `abs`,
-`minimum`, `maximum`, `clip`. Do not type `np.` or `z =`. No Python `eval` is
-used. Undefined/nonfinite domains produce a status message. Domain half-width
-is 0.1–10, grid resolution is 4–150, exponents are limited to ±12, and generated
-heights must stay within ±10000. Normals come from sampled surface derivatives.
+```text
+dataset/
+└── scene_0000.png
+```
 
-**Model import.** OBJ/PLY triangle meshes are loaded with Trimesh. Scene node
-transforms are baked before the entire model is centered/scaled together.
-Existing normals, vertex/face colors and UV coordinates are retained when
-available; missing normals are computed and missing UVs get planar projection.
-Parts share the selected object's render mode and manually selected texture.
-Source material/MTL appearance is not reproduced automatically. A file with only
-points is not a supported mesh; keep imported models under 2 million triangles.
+## YOLO object detection
 
-**Textures.** PNG/JPG/BMP/TIFF images are converted to RGBA, flipped vertically
-for UV coordinates, and uploaded with mipmaps. The current shader treats
-textures as opaque RGB and applies lighting. Imported meshes without UVs use
-a basic planar mapping, which can stretch on curved surfaces.
+The YOLO folder contains:
 
-**Atoms/molecules.** The Bohr display uses neutral-element shell occupancies
-for H–Ar. The nucleus is a single stylized sphere; it does not show individual
-protons/neutrons. All shells are concentric circles in the XY plane. The water
-model uses a 104.5-degree bond angle; CO2 is linear and CH4 is tetrahedral.
-Radii, lengths and speeds are teaching-scale values. This is not a quantum
-orbital or molecular dynamics simulation. Molecule animation is illustrative
-stretch plus rotation, not an infrared spectrum or calculated normal mode.
+```text
+dataset_yolo/
+├── images/scene_0000.png
+├── labels/scene_0000.txt
+└── classes.txt
+```
 
-**Scene persistence.** Scene state is in memory for the current run. Saving and
-reopening scene files is not included in the supplied requirements.
+Each label uses normalized YOLO detection format:
 
-## 8. Verification and troubleshooting
+```text
+class_id center_x center_y width height
+```
 
-CPU checks:
+Class IDs are:
+
+```text
+0 = scene
+1 = object
+2 = other
+```
+
+Bounding boxes are stored in the text files and are not drawn on the RGB image.
+
+## Instance segmentation
+
+The segmentation folder contains:
+
+```text
+dataset_segmentation/
+├── instance_ids/scene_0000.png
+├── masks/scene_0000_instance_001.png
+├── class_colors/scene_0000.png
+└── scene_0000.txt
+```
+
+`masks/` contains binary masks: black is background and white is the selected
+instance. `instance_ids/` stores numeric pixel IDs: `0` is background, `1` is
+instance 1, `2` is instance 2, and so on. These images look nearly black in a
+normal viewer because the ID values are small and are intended for processing.
+
+`class_colors/` is a visual preview:
+
+- Blue: scene
+- Red: object
+- Yellow: other imported model
+- Black: background
+
+The metadata file maps each instance to its class and mask filename. An entire
+imported `.obj` file is one instance. To get separate masks for furniture or
+other parts, split the model or import each part separately.
+
+## Depth maps
+
+Depth maps are written to:
+
+```text
+dataset_depth/
+└── scene_0000.png
+```
+
+They are 16-bit grayscale images representing linearized camera distance:
+
+- Darker pixels: closer visible surfaces
+- Brighter pixels: farther visible surfaces
+- White pixels: background/no geometry
+
+The visible depth range is normalized per image to make depth differences easy
+to inspect.
+
+## Project structure
+
+```text
+main.py                 Application entry point
+assignment/app.py       GUI, imports, controls, and dataset export
+assignment/scene.py     Scene objects, transforms, and hierarchy
+assignment/geometry.py  Mesh loading and geometry utilities
+assignment/rendering.py OpenGL renderer, textures, and GPU mesh cache
+cglibs/cglibs/          GLFW, trackball, shader, buffer, and transform helpers
+shaders/                Vertex and fragment shaders
+assets/                 Sample models and textures
+```
+
+## Troubleshooting
+
+For `ModuleNotFoundError`, activate the intended environment and run:
 
 ```powershell
-python -m pip install -r requirements-dev.txt
-python -m pytest -q
+python -m pip install -r requirements.txt
 ```
 
-There are 62 tests covering mesh winding/normals, concave triangulation area,
-surface generation and expression rejection, electron counts, bond endpoint
-transforms, molecular assemblies and OBJ/PLY import. `tests/smoke_gl.py` adds
-an optional Linux Mesa/EGL rendering check for all 17 basic shapes in all six
-modes, surfaces, atoms, molecules, imported meshes, textures and GUI sections.
-See `verification/VALIDATION.md` for the run performed on this package.
+For OpenGL/GLFW errors, run from a desktop session and verify that the GPU
+driver supports OpenGL 3.3 or newer.
 
-| Symptom | What to do |
-|---|---|
-| `ModuleNotFoundError` | Activate the environment; run `python -m pip install -r requirements.txt` |
-| GUI package tries to compile on Windows | Use Python 3.11, then reinstall the requirements |
-| GLFW/OpenGL context creation error | Run on the desktop and install/update your GPU manufacturer's driver |
-| File browser unavailable | Paste a full filename in the path field, then Import/Apply texture |
-| Surface fails | Check for invalid domains, e.g. `sqrt(x)` on negative x, or use `sqrt(x**2+y**2)` |
-| Objects overlap or disappear after panning | Select the object and press Home; edit Position or hide other objects |
-| Color picker seems ineffective | Choose Flat color, or turn off Use vertex colors in lighting |
-| Molecule color picker seems ineffective | Disable Keep element colors to apply one color to the assembly |
-| Opening the program from another folder | Run the full path to `main.py`; shaders/assets resolve relative to the project |
-
-## 9. References
-
-- Pyimgui GLFW integration: https://pyimgui.readthedocs.io/en/latest/reference/imgui.integrations.html
-- Pyimgui API reference: https://pyimgui.readthedocs.io/en/latest/reference/modules.html
-- Trimesh documentation: https://trimesh.org/
-- Khronos OpenGL pipeline: https://www.khronos.org/opengl/wiki/Rendering_Pipeline_Overview
-- Assignment's conceptual reference: https://en.wikipedia.org/wiki/Bohr_model
-- Assignment's conceptual reference: https://en.wikipedia.org/wiki/Ball-and-stick_model
-
-The uploaded source is retained with its original attribution in
-`reference_originals/`. In particular, `transform.py` includes its supplied
-author comment.
+If a model is not visible, select it and click **Focus selected** or press
+**Home**, then check its Position, Rotation, and Scale values.

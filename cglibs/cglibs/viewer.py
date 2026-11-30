@@ -5,7 +5,7 @@ from .transform import Trackball
 
 
 class Viewer:
-    def __init__(self, width=1280, height=800, title='CG Assignment 1',
+    def __init__(self, width=1280, height=800, title='CG Assignment 2',
                  clear_color=(0.055, 0.070, 0.095, 1), depth=True, visible=True):
         glfw.window_hint(glfw.CONTEXT_VERSION_MAJOR, 3)
         glfw.window_hint(glfw.CONTEXT_VERSION_MINOR, 3)

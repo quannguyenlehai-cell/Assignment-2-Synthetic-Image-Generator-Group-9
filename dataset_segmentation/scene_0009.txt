@@ -1,0 +1,4 @@
+1 0 scene: living_room_edited(1).obj scene_0009_instance_001.png
+2 1 object: tea_cup_High_poly.obj scene_0009_instance_002.png
+3 2 model: sample.obj scene_0009_instance_003.png
+4 2 model: Lamborghini+Revuelto.obj scene_0009_instance_004.png

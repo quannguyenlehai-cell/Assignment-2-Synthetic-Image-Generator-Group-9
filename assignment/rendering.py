@@ -83,7 +83,7 @@ class Renderer:
                 key = id(node.mesh)
                 if key not in self.meshes:
                     self.meshes[key] = GPUMesh(node.mesh)
-                mode = FLAT if node.unlit and obj.mode != WIREFRAME else obj.mode
+                mode = PHONG if node.unlit and obj.mode != WIREFRAME else obj.mode
                 GL.glPolygonMode(GL.GL_FRONT_AND_BACK, GL.GL_LINE if mode == WIREFRAME else GL.GL_FILL)
                 color = node.color if obj.preserve_part_colors else obj.color
                 u.upload_uniform_matrix4fv(world, 'model')
